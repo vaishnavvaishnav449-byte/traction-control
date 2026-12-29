@@ -13,6 +13,7 @@ export class Track {
     // Scrolling state
     this.scrollDistance = 0;
     this.scrollSpeed = 260;
+    this.finishDistance = 3200;
 
     // Track segments: simple gentle turns for training
     this.segmentLength = 900;
@@ -126,6 +127,17 @@ export class Track {
         for (let lane = 1; lane < this.laneCount; lane++) {
           const laneX = roadLeft + lane * this.laneWidth - 3;
           ctx.fillRect(laneX, y, 6, stripHeight);
+        }
+      }
+
+      // 6. Checkered finish line
+      if (Math.abs(worldY - this.finishDistance) < 16) {
+        const squareSize = 20;
+        const row = Math.floor((worldY - (this.finishDistance - 16)) / 16);
+        const cols = Math.floor(this.roadWidth / squareSize);
+        for (let c = 0; c < cols; c++) {
+          ctx.fillStyle = (c + row) % 2 === 0 ? '#ffffff' : '#111827';
+          ctx.fillRect(roadLeft + c * squareSize, y, squareSize, stripHeight);
         }
       }
     }

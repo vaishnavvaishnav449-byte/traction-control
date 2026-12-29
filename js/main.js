@@ -20,6 +20,24 @@ const LEVEL_CONFIG = {
   enableObstacles: false,
 };
 
+const objective = {
+  usedHigh: false,
+  usedLow: false,
+  finished: false,
+};
+
+window.addEventListener('keydown', (e) => {
+  if ((e.key === 'r' || e.key === 'R') && objective.finished) {
+    track.scrollDistance = 0;
+    playerCar.x = track.getBoundsAt(playerCar.baseY).center;
+    playerCar.vx = 0;
+    playerCar.speed = playerCar.tractionPresets[playerCar.tractionMode].cruiseSpeed;
+    objective.usedHigh = false;
+    objective.usedLow = false;
+    objective.finished = false;
+  }
+});
+
 let lastTime = 0;
 
 /**
@@ -50,9 +68,20 @@ function resizeCanvas() {
 }
 
 function update(dt) {
+  if (objective.finished) return;
+
   playerCar.update(dt);
   track.scrollSpeed = playerCar.speed;
   track.update(dt);
+
+  // Track traction mode usage for Level 1 objective
+  if (playerCar.tractionMode === 'HIGH') objective.usedHigh = true;
+  if (playerCar.tractionMode === 'LOW') objective.usedLow = true;
+
+  // Check finish line
+  if (track.scrollDistance >= track.finishDistance && objective.usedHigh && objective.usedLow) {
+    objective.finished = true;
+  }
 
   if (LEVEL_CONFIG.enableObstacles) {
     obstacleManager.update(dt, track.scrollSpeed);
@@ -174,6 +203,42 @@ function renderHUD() {
   ctx.fillText('TC: ON (High)  -> Best for sharp turns', GAME_WIDTH - 284, 82);
   ctx.fillStyle = '#f6ad55';
   ctx.fillText('TC: OFF (Low) -> Best for straight speed', GAME_WIDTH - 284, 102);
+
+  // Level 1 Objective Checklist (bottom-left)
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+  ctx.beginPath();
+  ctx.roundRect(16, GAME_HEIGHT - 96, 260, 80, 8);
+  ctx.fill();
+
+  ctx.font = 'bold 12px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillText('OBJECTIVE: COMPLETE LEVEL 1', 28, GAME_HEIGHT - 74);
+
+  ctx.fillStyle = objective.usedHigh ? '#4fd1c5' : '#94a3b8';
+  ctx.fillText(`${objective.usedHigh ? '[x]' : '[ ]'} Use High Traction (TC: ON)`, 28, GAME_HEIGHT - 54);
+
+  ctx.fillStyle = objective.usedLow ? '#4fd1c5' : '#94a3b8';
+  ctx.fillText(`${objective.usedLow ? '[x]' : '[ ]'} Use Low Traction (TC: OFF)`, 28, GAME_HEIGHT - 36);
+
+  const distLeft = Math.max(0, Math.round((track.finishDistance - track.scrollDistance) / 10));
+  ctx.fillStyle = objective.finished ? '#4fd1c5' : '#e2e8f0';
+  ctx.fillText(`${objective.finished ? '[x]' : '[ ]'} Reach Finish Line (${distLeft}m)`, 28, GAME_HEIGHT - 18);
+
+  // Level Complete Overlay
+  if (objective.finished) {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+    ctx.fillStyle = '#4fd1c5';
+    ctx.font = 'bold 36px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('LEVEL 1 COMPLETE!', GAME_WIDTH / 2, GAME_HEIGHT / 2 - 12);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '16px system-ui, -apple-system, sans-serif';
+    ctx.fillText('Press [R] to race again', GAME_WIDTH / 2, GAME_HEIGHT / 2 + 24);
+    ctx.textAlign = 'left';
+  }
 
   ctx.restore();
 }
