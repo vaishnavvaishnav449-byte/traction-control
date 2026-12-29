@@ -3,26 +3,45 @@ export class Track {
     this.gameWidth = gameWidth;
     this.gameHeight = gameHeight;
 
-    // Road dimensions (Level 1 Training Track: wide road, simple turns)
-    this.roadWidth = 540;
+    // Road dimensions
     this.curbWidth = 22;
     this.curbSegmentHeight = 36;
     this.laneCount = 3;
-    this.laneWidth = this.roadWidth / this.laneCount;
 
     // Scrolling state
     this.scrollDistance = 0;
     this.scrollSpeed = 260;
-    this.finishDistance = 3200;
 
-    // Track segments: simple gentle turns for training
-    this.segmentLength = 900;
-    this.pattern = [
-      { type: 'STRAIGHT', curve: 0 },
-      { type: 'GENTLE RIGHT', curve: 110 },
-      { type: 'STRAIGHT', curve: 0 },
-      { type: 'GENTLE LEFT', curve: -110 },
-    ];
+    this.setLevel(1);
+  }
+
+  setLevel(levelNumber) {
+    this.scrollDistance = 0;
+    if (levelNumber === 2) {
+      // Level 2: Narrower road, tight turns, challenging S-chicane layout
+      this.roadWidth = 370;
+      this.finishDistance = 4400;
+      this.segmentLength = 720;
+      this.pattern = [
+        { type: 'STRAIGHT', curve: 0 },
+        { type: 'TIGHT RIGHT', curve: 205 },
+        { type: 'TIGHT LEFT', curve: -205 },
+        { type: 'CHICANE RIGHT', curve: 170 },
+        { type: 'CHICANE LEFT', curve: -170 },
+      ];
+    } else {
+      // Level 1: Wide training track, simple gentle turns
+      this.roadWidth = 540;
+      this.finishDistance = 3200;
+      this.segmentLength = 900;
+      this.pattern = [
+        { type: 'STRAIGHT', curve: 0 },
+        { type: 'GENTLE RIGHT', curve: 110 },
+        { type: 'STRAIGHT', curve: 0 },
+        { type: 'GENTLE LEFT', curve: -110 },
+      ];
+    }
+    this.laneWidth = this.roadWidth / this.laneCount;
   }
 
   /**

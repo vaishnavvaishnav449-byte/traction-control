@@ -14,11 +14,12 @@ const track = new Track(GAME_WIDTH, GAME_HEIGHT);
 const playerCar = new PlayerCar(GAME_WIDTH, GAME_HEIGHT, track);
 const obstacleManager = new ObstacleManager(GAME_WIDTH, GAME_HEIGHT, track);
 
-const LEVEL_CONFIG = {
-  number: 1,
-  name: 'TRAINING TRACK',
-  enableObstacles: false,
+const LEVELS = {
+  1: { number: 1, name: 'TRAINING TRACK', enableObstacles: false },
+  2: { number: 2, name: 'TIGHT CIRCUIT', enableObstacles: true },
 };
+
+let LEVEL_CONFIG = LEVELS[1];
 
 const objective = {
   usedHigh: false,
@@ -32,18 +33,30 @@ const scoreState = {
   turnClean: true,
 };
 
+function loadLevel(levelNumber) {
+  LEVEL_CONFIG = LEVELS[levelNumber] || LEVELS[1];
+  track.setLevel(LEVEL_CONFIG.number);
+  obstacleManager.obstacles = [];
+  playerCar.x = track.getBoundsAt(playerCar.baseY).center;
+  playerCar.vx = 0;
+  playerCar.speed = playerCar.tractionPresets[playerCar.tractionMode].cruiseSpeed;
+  playerCar.hitTimer = 0;
+  objective.usedHigh = false;
+  objective.usedLow = false;
+  objective.finished = false;
+  scoreState.score = 0;
+  scoreState.inTurn = false;
+  scoreState.turnClean = true;
+}
+
 window.addEventListener('keydown', (e) => {
+  if (e.key === '1') loadLevel(1);
+  if (e.key === '2') loadLevel(2);
   if ((e.key === 'r' || e.key === 'R') && objective.finished) {
-    track.scrollDistance = 0;
-    playerCar.x = track.getBoundsAt(playerCar.baseY).center;
-    playerCar.vx = 0;
-    playerCar.speed = playerCar.tractionPresets[playerCar.tractionMode].cruiseSpeed;
-    objective.usedHigh = false;
-    objective.usedLow = false;
-    objective.finished = false;
-    scoreState.score = 0;
-    scoreState.inTurn = false;
-    scoreState.turnClean = true;
+    loadLevel(LEVEL_CONFIG.number);
+  }
+  if ((e.key === 'n' || e.key === 'N' || e.key === 'Enter') && objective.finished && LEVEL_CONFIG.number === 1) {
+    loadLevel(2);
   }
 });
 
@@ -268,7 +281,7 @@ function renderHUD() {
     ctx.fillStyle = '#4fd1c5';
     ctx.font = 'bold 36px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('LEVEL 1 COMPLETE!', GAME_WIDTH / 2, GAME_HEIGHT / 2 - 22);
+    ctx.fillText(`LEVEL ${LEVEL_CONFIG.number} COMPLETE!`, GAME_WIDTH / 2, GAME_HEIGHT / 2 - 22);
 
     ctx.fillStyle = '#ffd166';
     ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
@@ -276,7 +289,9 @@ function renderHUD() {
 
     ctx.fillStyle = '#e2e8f0';
     ctx.font = '16px system-ui, -apple-system, sans-serif';
-    ctx.fillText('Press [R] to race again', GAME_WIDTH / 2, GAME_HEIGHT / 2 + 44);
+    const nextHint =
+      LEVEL_CONFIG.number === 1 ? 'Press [N] / [Enter] for Level 2  |  [R] Replay' : 'Press [R] to race again  |  [1] Level 1';
+    ctx.fillText(nextHint, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 44);
     ctx.textAlign = 'left';
   }
 
