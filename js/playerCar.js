@@ -172,6 +172,11 @@ export class PlayerCar {
       this.speed += diff * Math.min(1, dt * 2.2);
     }
 
+    // Smoothly bleed excess speed if switching from LOW to HIGH traction
+    if (this.speed > handling.maxSpeed) {
+      this.speed = Math.max(handling.maxSpeed, this.speed - handling.brakeDecel * dt);
+    }
+
     // Subtle vertical position response to acceleration/braking
     const speedRatio = (this.speed - handling.cruiseSpeed) / (handling.maxSpeed - handling.minSpeed);
     const targetY = this.baseY - speedRatio * 55;

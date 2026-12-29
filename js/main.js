@@ -84,10 +84,29 @@ function renderHUD() {
   ctx.fillStyle = accentColor;
   ctx.fillText(`MODE: ${modeLabel}`, 28, 70);
 
-  // Current speed
-  ctx.font = '13px system-ui, -apple-system, sans-serif';
+  // Current speed (KM/H) + visual speed bar
+  const kmh = Math.round(playerCar.speed * 0.35);
+  const maxKmh = Math.round(playerCar.tractionPresets.LOW.maxSpeed * 0.35);
+  const speedRatio = Math.min(1, Math.max(0, kmh / maxKmh));
+
+  ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
   ctx.fillStyle = '#e2e8f0';
-  ctx.fillText(`SPEED: ${Math.round(playerCar.speed)} px/s`, 28, 90);
+  ctx.fillText(`SPEED: ${kmh} KM/H`, 28, 90);
+
+  // Speedometer bar
+  const barX = 152;
+  const barY = 79;
+  const barW = 138;
+  const barH = 11;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+  ctx.beginPath();
+  ctx.roundRect(barX, barY, barW, barH, 4);
+  ctx.fill();
+
+  ctx.fillStyle = accentColor;
+  ctx.beginPath();
+  ctx.roundRect(barX, barY, Math.max(4, barW * speedRatio), barH, 4);
+  ctx.fill();
 
   // Sharp turn warning banner
   const turnWarning = track.getUpcomingTurn(playerCar.y);
