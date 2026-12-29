@@ -177,9 +177,11 @@ function update(dt) {
 
   if (LEVEL_CONFIG.enableObstacles) {
     obstacleManager.update(dt, track.scrollSpeed);
-    const hit = obstacleManager.checkCollision(playerCar);
-    if (hit) {
-      playerCar.applyObstaclePenalty();
+    if (playerCar.hitTimer <= 0) {
+      const hit = obstacleManager.checkCollision(playerCar);
+      if (hit) {
+        playerCar.applyObstaclePenalty();
+      }
     }
   }
 }

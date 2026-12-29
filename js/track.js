@@ -101,8 +101,12 @@ export class Track {
   }
 
   render(ctx) {
-    const stripHeight = 8;
+    const stripHeight = 12;
     const segH = this.curbSegmentHeight;
+
+    // Base grass drawn once per frame
+    ctx.fillStyle = '#2d8a4e';
+    ctx.fillRect(0, 0, this.gameWidth, this.gameHeight);
 
     for (let y = 0; y < this.gameHeight; y += stripHeight) {
       const worldY = this.scrollDistance + (this.gameHeight - y);
@@ -110,10 +114,11 @@ export class Track {
       const roadLeft = center - this.roadWidth / 2;
       const roadRight = center + this.roadWidth / 2;
 
-      // 1. Grass (with alternating mowed bands)
-      const grassBand = Math.floor(worldY / (segH * 2)) % 2 === 0;
-      ctx.fillStyle = grassBand ? '#2d8a4e' : '#267843';
-      ctx.fillRect(0, y, this.gameWidth, stripHeight);
+      // 1. Alternating mowed-grass bands
+      if (Math.floor(worldY / (segH * 2)) % 2 === 1) {
+        ctx.fillStyle = '#267843';
+        ctx.fillRect(0, y, this.gameWidth, stripHeight);
+      }
 
       // 2. Curbs (alternating red/white rumble strips)
       const isRedCurb = Math.floor(worldY / segH) % 2 === 0;
