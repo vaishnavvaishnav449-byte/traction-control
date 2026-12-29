@@ -9,31 +9,38 @@ export class PlayerCar {
     this.baseY = gameHeight - 115;
     this.y = this.baseY;
 
-    // Smooth lateral physics
+    // Smooth lateral physics & traction-based arcade driving presets
     this.vx = 0;
     this.tractionMode = 'HIGH';
     this.tractionPresets = {
       HIGH: {
-        maxSpeedX: 380,
-        accelX: 2200,
-        frictionX: 10,
-        tiltScale: 0.1,
+        // Better turning ability, moderate straight-line speed
+        maxSpeedX: 410,
+        accelX: 2500,
+        frictionX: 11,
+        tiltScale: 0.12,
+        minSpeed: 120,
+        maxSpeed: 560,
+        cruiseSpeed: 260,
+        accelForward: 380,
+        brakeDecel: 560,
       },
       LOW: {
-        maxSpeedX: 460,
-        accelX: 1350,
-        frictionX: 2.2,
+        // Higher straight-line speed, less turning ability
+        maxSpeedX: 300,
+        accelX: 1050,
+        frictionX: 2.0,
         tiltScale: 0.18,
+        minSpeed: 140,
+        maxSpeed: 760,
+        cruiseSpeed: 310,
+        accelForward: 520,
+        brakeDecel: 500,
       },
     };
 
     // Forward racing speed (controls track scroll & subtle vertical lean)
-    this.speed = 260;
-    this.minSpeed = 120;
-    this.maxSpeed = 620;
-    this.cruiseSpeed = 260;
-    this.accelForward = 420;
-    this.brakeDecel = 560;
+    this.speed = this.tractionPresets.HIGH.cruiseSpeed;
 
     this.minY = 80;
     this.maxY = gameHeight - this.height / 2 - 16;
@@ -151,19 +158,19 @@ export class PlayerCar {
 
     this.x += this.vx * dt;
 
-    // Smooth forward acceleration & deceleration
+    // Smooth forward acceleration & deceleration using active traction preset
     if (this.keys.up) {
-      this.speed = Math.min(this.maxSpeed, this.speed + this.accelForward * dt);
+      this.speed = Math.min(handling.maxSpeed, this.speed + handling.accelForward * dt);
     } else if (this.keys.down) {
-      this.speed = Math.max(this.minSpeed, this.speed - this.brakeDecel * dt);
+      this.speed = Math.max(handling.minSpeed, this.speed - handling.brakeDecel * dt);
     } else {
       // Gently coast back toward cruise speed
-      const diff = this.cruiseSpeed - this.speed;
+      const diff = handling.cruiseSpeed - this.speed;
       this.speed += diff * Math.min(1, dt * 2.2);
     }
 
     // Subtle vertical position response to acceleration/braking
-    const speedRatio = (this.speed - this.cruiseSpeed) / (this.maxSpeed - this.minSpeed);
+    const speedRatio = (this.speed - handling.cruiseSpeed) / (handling.maxSpeed - handling.minSpeed);
     const targetY = this.baseY - speedRatio * 55;
     this.y += (targetY - this.y) * Math.min(1, dt * 8);
 
