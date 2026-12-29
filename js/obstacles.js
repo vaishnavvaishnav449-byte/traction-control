@@ -15,15 +15,40 @@ export class ObstacleManager {
     const maxX = bounds.right - margin;
     const x = minX + Math.random() * (maxX - minX);
 
-    const isBarrier = Math.random() < 0.45;
-    this.obstacles.push({
-      x,
-      y: -50,
-      width: isBarrier ? 56 : 44,
-      height: isBarrier ? 26 : 74,
-      type: isBarrier ? 'BARRIER' : 'RIVAL',
-      speedOffset: isBarrier ? 0 : 90,
-    });
+    const roll = Math.random();
+    if (roll < 0.4) {
+      // Moving blocker that tracks across the road with PATROL or WEAVE pattern
+      const pattern = Math.random() < 0.5 ? 'PATROL' : 'WEAVE';
+      this.obstacles.push({
+        x,
+        y: -50,
+        width: 62,
+        height: 28,
+        type: 'BLOCKER',
+        pattern,
+        vx: (Math.random() < 0.5 ? 1 : -1) * 145,
+        phase: Math.random() * Math.PI * 2,
+        speedOffset: 40,
+      });
+    } else if (roll < 0.7) {
+      this.obstacles.push({
+        x,
+        y: -50,
+        width: 56,
+        height: 26,
+        type: 'BARRIER',
+        speedOffset: 0,
+      });
+    } else {
+      this.obstacles.push({
+        x,
+        y: -50,
+        width: 44,
+        height: 74,
+        type: 'RIVAL',
+        speedOffset: 90,
+      });
+    }
   }
 
   update(dt, scrollSpeed) {
@@ -36,6 +61,27 @@ export class ObstacleManager {
     for (let i = this.obstacles.length - 1; i >= 0; i--) {
       const obs = this.obstacles[i];
       obs.y += (scrollSpeed - obs.speedOffset) * dt;
+
+      if (obs.type === 'BLOCKER') {
+        const bounds = this.track.getBoundsAt(obs.y);
+        const halfW = obs.width / 2 + 8;
+
+        if (obs.pattern === 'PATROL') {
+          obs.x += obs.vx * dt;
+          if (obs.x - halfW < bounds.left) {
+            obs.x = bounds.left + halfW;
+            obs.vx = Math.abs(obs.vx);
+          } else if (obs.x + halfW > bounds.right) {
+            obs.x = bounds.right - halfW;
+            obs.vx = -Math.abs(obs.vx);
+          }
+        } else {
+          // WEAVE: sinusoidal sweep across the road
+          obs.phase += dt * 3.2;
+          const amplitude = (bounds.width / 2) - halfW;
+          obs.x = bounds.center + Math.sin(obs.phase) * amplitude;
+        }
+      }
 
       if (obs.y - obs.height / 2 > this.gameHeight + 40) {
         this.obstacles.splice(i, 1);
@@ -71,7 +117,22 @@ export class ObstacleManager {
       ctx.save();
       ctx.translate(obs.x, obs.y);
 
-      if (obs.type === 'BARRIER') {
+      if (obs.type === 'BLOCKER') {
+        // Moving hazard blocker (bright yellow & black)
+        ctx.fillStyle = '#ecc94b';
+        ctx.strokeStyle = '#1a202c';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-obs.width / 2, -obs.height / 2, obs.width, obs.height, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        // Hazard stripes
+        ctx.fillStyle = '#1a202c';
+        for (let sx = -obs.width / 2 + 8; sx < obs.width / 2 - 8; sx += 16) {
+          ctx.fillRect(sx, -obs.height / 2 + 4, 8, obs.height - 8);
+        }
+      } else if (obs.type === 'BARRIER') {
         // High-visibility orange & white striped roadblock
         ctx.fillStyle = '#ed8936';
         ctx.strokeStyle = '#1a202c';
