@@ -3,117 +3,130 @@ export class Track {
     this.gameWidth = gameWidth;
     this.gameHeight = gameHeight;
 
-    // Road layout (centered vertically-scrolling arcade track)
-    this.roadWidth = 480;
-    this.roadX = (gameWidth - this.roadWidth) / 2;
-    this.roadRight = this.roadX + this.roadWidth;
-
-    // Rumble strip / curb dimensions
+    // Road dimensions
+    this.roadWidth = 420;
     this.curbWidth = 22;
     this.curbSegmentHeight = 36;
-
-    // Scrolling state for arcade motion
-    this.scrollOffset = 0;
-    this.scrollSpeed = 260;
-
-    // Lane configuration (3-lane arcade road)
     this.laneCount = 3;
     this.laneWidth = this.roadWidth / this.laneCount;
+
+    // Scrolling state
+    this.scrollDistance = 0;
+    this.scrollSpeed = 260;
+
+    // Track segments: mix of straightaways and sharp turns
+    this.segmentLength = 900;
+    this.pattern = [
+      { type: 'STRAIGHT', curve: 0 },
+      { type: 'SHARP RIGHT', curve: 185 },
+      { type: 'STRAIGHT', curve: 0 },
+      { type: 'SHARP LEFT', curve: -185 },
+    ];
   }
 
   /**
-   * Returns the playable road boundaries (excluding curbs).
+   * Smoothly interpolates road center X at any screen Y coordinate.
    */
-  getBounds() {
+  getRoadCenterAt(screenY) {
+    const worldY = this.scrollDistance + (this.gameHeight - screenY);
+    const totalLength = this.segmentLength * this.pattern.length;
+    const wrappedY = ((worldY % totalLength) + totalLength) % totalLength;
+
+    const segIndex = Math.floor(wrappedY / this.segmentLength);
+    const segProgress = (wrappedY % this.segmentLength) / this.segmentLength;
+
+    const currentSeg = this.pattern[segIndex];
+    const nextSeg = this.pattern[(segIndex + 1) % this.pattern.length];
+
+    // Smoothstep easing for natural arcade curve transitions
+    const t = segProgress * segProgress * (3 - 2 * segProgress);
+    const offset = currentSeg.curve + (nextSeg.curve - currentSeg.curve) * t;
+
+    return this.gameWidth / 2 + offset;
+  }
+
+  /**
+   * Returns road boundaries at a given screen Y.
+   */
+  getBoundsAt(screenY) {
+    const center = this.getRoadCenterAt(screenY);
+    const halfW = this.roadWidth / 2;
     return {
-      left: this.roadX,
-      right: this.roadRight,
+      center,
+      left: center - halfW,
+      right: center + halfW,
       width: this.roadWidth,
-      curbLeft: this.roadX - this.curbWidth,
-      curbRight: this.roadRight + this.curbWidth,
     };
   }
 
+  /**
+   * Returns upcoming turn warning info if a sharp turn is ahead.
+   */
+  getUpcomingTurn(playerY) {
+    const lookAheadY = Math.max(0, playerY - 220);
+    const currentCenter = this.getRoadCenterAt(playerY);
+    const aheadCenter = this.getRoadCenterAt(lookAheadY);
+    const delta = aheadCenter - currentCenter;
+
+    if (Math.abs(delta) > 35) {
+      return delta > 0 ? 'SHARP RIGHT AHEAD' : 'SHARP LEFT AHEAD';
+    }
+    return null;
+  }
+
   update(dt) {
-    this.scrollOffset = (this.scrollOffset + this.scrollSpeed * dt) % (this.curbSegmentHeight * 2);
+    this.scrollDistance += this.scrollSpeed * dt;
   }
 
   render(ctx) {
-    this.drawGrass(ctx);
-    this.drawRoad(ctx);
-    this.drawCurbs(ctx);
-    this.drawRoadMarkings(ctx);
-  }
-
-  drawGrass(ctx) {
-    // Base lush arcade grass
-    ctx.fillStyle = '#2d8a4e';
-    ctx.fillRect(0, 0, this.gameWidth, this.gameHeight);
-
-    // Subtle alternating mowed-grass bands for depth and speed
-    const bandHeight = this.curbSegmentHeight * 2;
-    const offset = this.scrollOffset % (bandHeight * 2);
-    ctx.fillStyle = '#267843';
-
-    for (let y = -bandHeight * 2 + offset; y < this.gameHeight; y += bandHeight * 2) {
-      ctx.fillRect(0, y, this.roadX - this.curbWidth, bandHeight);
-      ctx.fillRect(
-        this.roadRight + this.curbWidth,
-        y,
-        this.gameWidth - (this.roadRight + this.curbWidth),
-        bandHeight
-      );
-    }
-  }
-
-  drawRoad(ctx) {
-    // Asphalt surface
-    ctx.fillStyle = '#2b2f3a';
-    ctx.fillRect(this.roadX, 0, this.roadWidth, this.gameHeight);
-
-    // Subtle inner shoulder shading
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
-    ctx.fillRect(this.roadX, 0, 14, this.gameHeight);
-    ctx.fillRect(this.roadRight - 14, 0, 14, this.gameHeight);
-  }
-
-  drawCurbs(ctx) {
+    const stripHeight = 8;
     const segH = this.curbSegmentHeight;
-    const startY = -segH * 2 + (this.scrollOffset % (segH * 2));
 
-    for (let y = startY, i = 0; y < this.gameHeight + segH; y += segH, i++) {
-      const isRed = i % 2 === 0;
-      ctx.fillStyle = isRed ? '#e53e3e' : '#f7fafc';
+    for (let y = 0; y < this.gameHeight; y += stripHeight) {
+      const worldY = this.scrollDistance + (this.gameHeight - y);
+      const center = this.getRoadCenterAt(y);
+      const roadLeft = center - this.roadWidth / 2;
+      const roadRight = center + this.roadWidth / 2;
 
-      // Left curb
-      ctx.fillRect(this.roadX - this.curbWidth, y, this.curbWidth, segH);
-      // Right curb
-      ctx.fillRect(this.roadRight, y, this.curbWidth, segH);
-    }
+      // 1. Grass (with alternating mowed bands)
+      const grassBand = Math.floor(worldY / (segH * 2)) % 2 === 0;
+      ctx.fillStyle = grassBand ? '#2d8a4e' : '#267843';
+      ctx.fillRect(0, y, this.gameWidth, stripHeight);
 
-    // Crisp outer border lines separating grass and curbs
-    ctx.fillStyle = '#1a202c';
-    ctx.fillRect(this.roadX - this.curbWidth - 3, 0, 3, this.gameHeight);
-    ctx.fillRect(this.roadRight + this.curbWidth, 0, 3, this.gameHeight);
-  }
+      // 2. Curbs (alternating red/white rumble strips)
+      const isRedCurb = Math.floor(worldY / segH) % 2 === 0;
+      ctx.fillStyle = isRedCurb ? '#e53e3e' : '#f7fafc';
+      ctx.fillRect(roadLeft - this.curbWidth, y, this.curbWidth, stripHeight);
+      ctx.fillRect(roadRight, y, this.curbWidth, stripHeight);
 
-  drawRoadMarkings(ctx) {
-    // Solid white edge lines
-    ctx.fillStyle = '#edf2f7';
-    ctx.fillRect(this.roadX + 6, 0, 4, this.gameHeight);
-    ctx.fillRect(this.roadRight - 10, 0, 4, this.gameHeight);
+      // Outer curb border
+      ctx.fillStyle = '#1a202c';
+      ctx.fillRect(roadLeft - this.curbWidth - 3, y, 3, stripHeight);
+      ctx.fillRect(roadRight + this.curbWidth, y, 3, stripHeight);
 
-    // Dashed lane dividers
-    const dashLength = 42;
-    const gapLength = 30;
-    const cycle = dashLength + gapLength;
-    const dashOffset = this.scrollOffset % cycle;
+      // 3. Asphalt road
+      ctx.fillStyle = '#2b2f3a';
+      ctx.fillRect(roadLeft, y, this.roadWidth, stripHeight);
 
-    ctx.fillStyle = 'rgba(247, 250, 252, 0.85)';
-    for (let lane = 1; lane < this.laneCount; lane++) {
-      const x = this.roadX + lane * this.laneWidth - 3;
-      for (let y = -cycle + dashOffset; y < this.gameHeight; y += cycle) {
-        ctx.fillRect(x, y, 6, dashLength);
+      // Subtle inner shoulder shading
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+      ctx.fillRect(roadLeft, y, 12, stripHeight);
+      ctx.fillRect(roadRight - 12, y, 12, stripHeight);
+
+      // 4. Solid white edge lines
+      ctx.fillStyle = '#edf2f7';
+      ctx.fillRect(roadLeft + 6, y, 4, stripHeight);
+      ctx.fillRect(roadRight - 10, y, 4, stripHeight);
+
+      // 5. Dashed lane dividers
+      const dashCycle = 72;
+      const inDash = ((worldY % dashCycle) + dashCycle) % dashCycle < 42;
+      if (inDash) {
+        ctx.fillStyle = 'rgba(247, 250, 252, 0.85)';
+        for (let lane = 1; lane < this.laneCount; lane++) {
+          const laneX = roadLeft + lane * this.laneWidth - 3;
+          ctx.fillRect(laneX, y, 6, stripHeight);
+        }
       }
     }
   }

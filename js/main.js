@@ -10,7 +10,7 @@ const ctx = canvas.getContext('2d');
 const container = document.getElementById('game-container');
 
 const track = new Track(GAME_WIDTH, GAME_HEIGHT);
-const playerCar = new PlayerCar(GAME_WIDTH, GAME_HEIGHT, track.getBounds());
+const playerCar = new PlayerCar(GAME_WIDTH, GAME_HEIGHT, track);
 
 let lastTime = 0;
 
@@ -88,6 +88,22 @@ function renderHUD() {
   ctx.font = '13px system-ui, -apple-system, sans-serif';
   ctx.fillStyle = '#e2e8f0';
   ctx.fillText(`SPEED: ${Math.round(playerCar.speed)} px/s`, 28, 90);
+
+  // Sharp turn warning banner
+  const turnWarning = track.getUpcomingTurn(playerCar.y);
+  if (turnWarning) {
+    ctx.fillStyle = tcOn ? 'rgba(79, 209, 197, 0.9)' : 'rgba(229, 62, 62, 0.92)';
+    ctx.beginPath();
+    ctx.roundRect(GAME_WIDTH / 2 - 140, 16, 280, 36, 8);
+    ctx.fill();
+
+    ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    const hint = tcOn ? turnWarning : `${turnWarning} — ENABLE TC!`;
+    ctx.fillText(hint, GAME_WIDTH / 2, 39);
+    ctx.textAlign = 'left';
+  }
 
   ctx.restore();
 }

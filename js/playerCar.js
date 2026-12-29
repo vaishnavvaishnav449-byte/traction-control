@@ -1,13 +1,16 @@
 export class PlayerCar {
-  constructor(gameWidth, gameHeight, trackBounds) {
+  constructor(gameWidth, gameHeight, track) {
     this.width = 48;
     this.height = 84;
-    this.trackBounds = trackBounds;
+    this.track = track;
+
+    const startBounds = this.track.getBoundsAt(gameHeight - 115);
 
     // Position centered on the road, near the bottom
-    this.x = (trackBounds.left + trackBounds.right) / 2;
+    this.x = startBounds.center;
     this.baseY = gameHeight - 115;
     this.y = this.baseY;
+    this.offRoad = false;
 
     // Smooth lateral physics & traction-based arcade driving presets
     this.vx = 0;
@@ -178,14 +181,24 @@ export class PlayerCar {
     const targetTilt = (this.vx / handling.maxSpeedX) * handling.tiltScale;
     this.tilt += (targetTilt - this.tilt) * Math.min(1, dt * 14);
 
-    // Clamp within road boundaries and zero out lateral velocity on contact
+    // Clamp within curved road boundaries at the car's current Y
+    const bounds = this.track.getBoundsAt(this.y);
     const halfW = this.width / 2;
-    if (this.x - halfW < this.trackBounds.left) {
-      this.x = this.trackBounds.left + halfW;
-      this.vx = 0;
-    } else if (this.x + halfW > this.trackBounds.right) {
-      this.x = this.trackBounds.right - halfW;
-      this.vx = 0;
+    this.offRoad = false;
+
+    if (this.x - halfW < bounds.left) {
+      this.x = bounds.left + halfW;
+      this.vx = Math.max(0, this.vx);
+      this.offRoad = true;
+    } else if (this.x + halfW > bounds.right) {
+      this.x = bounds.right - halfW;
+      this.vx = Math.min(0, this.vx);
+      this.offRoad = true;
+    }
+
+    // Scraping the boundary slows the car down
+    if (this.offRoad) {
+      this.speed = Math.max(handling.minSpeed, this.speed - 320 * dt);
     }
 
     if (this.y < this.minY) this.y = this.minY;
