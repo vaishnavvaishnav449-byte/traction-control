@@ -11,9 +11,21 @@ export class PlayerCar {
 
     // Smooth lateral physics
     this.vx = 0;
-    this.maxSpeedX = 380;
-    this.accelX = 2200;
-    this.frictionX = 10;
+    this.tractionMode = 'HIGH';
+    this.tractionPresets = {
+      HIGH: {
+        maxSpeedX: 380,
+        accelX: 2200,
+        frictionX: 10,
+        tiltScale: 0.1,
+      },
+      LOW: {
+        maxSpeedX: 460,
+        accelX: 1350,
+        frictionX: 2.2,
+        tiltScale: 0.18,
+      },
+    };
 
     // Forward racing speed (controls track scroll & subtle vertical lean)
     this.speed = 260;
@@ -96,8 +108,15 @@ export class PlayerCar {
     return offscreen;
   }
 
+  toggleTraction() {
+    this.tractionMode = this.tractionMode === 'HIGH' ? 'LOW' : 'HIGH';
+  }
+
   bindControls() {
     window.addEventListener('keydown', (e) => {
+      if ((e.key === 't' || e.key === 'T' || e.key === ' ') && !e.repeat) {
+        this.toggleTraction();
+      }
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') this.keys.left = true;
       if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') this.keys.right = true;
       if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') this.keys.up = true;
@@ -113,18 +132,20 @@ export class PlayerCar {
   }
 
   update(dt) {
+    const handling = this.tractionPresets[this.tractionMode];
+
     // Smooth lateral acceleration & deceleration
     let steerInput = 0;
     if (this.keys.left) steerInput -= 1;
     if (this.keys.right) steerInput += 1;
 
     if (steerInput !== 0) {
-      this.vx += steerInput * this.accelX * dt;
-      if (this.vx > this.maxSpeedX) this.vx = this.maxSpeedX;
-      if (this.vx < -this.maxSpeedX) this.vx = -this.maxSpeedX;
+      this.vx += steerInput * handling.accelX * dt;
+      if (this.vx > handling.maxSpeedX) this.vx = handling.maxSpeedX;
+      if (this.vx < -handling.maxSpeedX) this.vx = -handling.maxSpeedX;
     } else {
       // Smoothly damp lateral velocity when no steering key is held
-      this.vx -= this.vx * Math.min(1, this.frictionX * dt);
+      this.vx -= this.vx * Math.min(1, handling.frictionX * dt);
       if (Math.abs(this.vx) < 1) this.vx = 0;
     }
 
@@ -147,7 +168,7 @@ export class PlayerCar {
     this.y += (targetY - this.y) * Math.min(1, dt * 8);
 
     // Smooth steering tilt proportional to lateral velocity
-    const targetTilt = (this.vx / this.maxSpeedX) * 0.1;
+    const targetTilt = (this.vx / handling.maxSpeedX) * handling.tiltScale;
     this.tilt += (targetTilt - this.tilt) * Math.min(1, dt * 14);
 
     // Clamp within road boundaries and zero out lateral velocity on contact
