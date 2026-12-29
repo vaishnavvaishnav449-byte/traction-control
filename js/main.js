@@ -26,6 +26,12 @@ const objective = {
   finished: false,
 };
 
+const scoreState = {
+  score: 0,
+  inTurn: false,
+  turnClean: true,
+};
+
 window.addEventListener('keydown', (e) => {
   if ((e.key === 'r' || e.key === 'R') && objective.finished) {
     track.scrollDistance = 0;
@@ -35,6 +41,9 @@ window.addEventListener('keydown', (e) => {
     objective.usedHigh = false;
     objective.usedLow = false;
     objective.finished = false;
+    scoreState.score = 0;
+    scoreState.inTurn = false;
+    scoreState.turnClean = true;
   }
 });
 
@@ -78,9 +87,32 @@ function update(dt) {
   if (playerCar.tractionMode === 'HIGH') objective.usedHigh = true;
   if (playerCar.tractionMode === 'LOW') objective.usedLow = true;
 
+  // Driving performance score (earned while on-road)
+  if (!playerCar.offRoad && playerCar.hitTimer <= 0) {
+    scoreState.score += (playerCar.speed / 100) * 12 * dt;
+  }
+
+  // Successful turn bonus
+  const turnActive = Math.abs(track.getRoadCenterAt(playerCar.y) - GAME_WIDTH / 2) > 40;
+  if (turnActive) {
+    if (!scoreState.inTurn) {
+      scoreState.inTurn = true;
+      scoreState.turnClean = true;
+    }
+    if (playerCar.offRoad || playerCar.hitTimer > 0) {
+      scoreState.turnClean = false;
+    }
+  } else if (scoreState.inTurn) {
+    if (scoreState.turnClean) {
+      scoreState.score += 150;
+    }
+    scoreState.inTurn = false;
+  }
+
   // Check finish line
   if (track.scrollDistance >= track.finishDistance && objective.usedHigh && objective.usedLow) {
     objective.finished = true;
+    scoreState.score += 1000;
   }
 
   if (LEVEL_CONFIG.enableObstacles) {
@@ -180,29 +212,33 @@ function renderHUD() {
     ctx.fillText('BOUNDARY SCRAPE! -SPEED', 28, 122);
   }
 
-  // Level badge (top-right)
+  // Level & Score badge (top-right)
   ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
   ctx.beginPath();
-  ctx.roundRect(GAME_WIDTH - 226, 16, 210, 36, 8);
+  ctx.roundRect(GAME_WIDTH - 246, 16, 230, 56, 8);
   ctx.fill();
 
   ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
   ctx.fillStyle = '#e2e8f0';
   ctx.textAlign = 'right';
-  ctx.fillText(`LEVEL ${LEVEL_CONFIG.number}: ${LEVEL_CONFIG.name}`, GAME_WIDTH - 28, 39);
+  ctx.fillText(`LEVEL ${LEVEL_CONFIG.number}: ${LEVEL_CONFIG.name}`, GAME_WIDTH - 28, 37);
+
+  ctx.font = 'bold 15px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = '#ffd166';
+  ctx.fillText(`SCORE: ${Math.floor(scoreState.score)}`, GAME_WIDTH - 28, 60);
   ctx.textAlign = 'left';
 
   // Simple on-screen driving tip
   ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
   ctx.beginPath();
-  ctx.roundRect(GAME_WIDTH - 296, 60, 280, 56, 8);
+  ctx.roundRect(GAME_WIDTH - 296, 80, 280, 56, 8);
   ctx.fill();
 
   ctx.font = 'bold 12px system-ui, -apple-system, sans-serif';
   ctx.fillStyle = '#4fd1c5';
-  ctx.fillText('TC: ON (High)  -> Best for sharp turns', GAME_WIDTH - 284, 82);
+  ctx.fillText('TC: ON (High)  -> Best for sharp turns', GAME_WIDTH - 284, 102);
   ctx.fillStyle = '#f6ad55';
-  ctx.fillText('TC: OFF (Low) -> Best for straight speed', GAME_WIDTH - 284, 102);
+  ctx.fillText('TC: OFF (Low) -> Best for straight speed', GAME_WIDTH - 284, 122);
 
   // Level 1 Objective Checklist (bottom-left)
   ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
@@ -232,11 +268,15 @@ function renderHUD() {
     ctx.fillStyle = '#4fd1c5';
     ctx.font = 'bold 36px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('LEVEL 1 COMPLETE!', GAME_WIDTH / 2, GAME_HEIGHT / 2 - 12);
+    ctx.fillText('LEVEL 1 COMPLETE!', GAME_WIDTH / 2, GAME_HEIGHT / 2 - 22);
+
+    ctx.fillStyle = '#ffd166';
+    ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`FINAL SCORE: ${Math.floor(scoreState.score)}`, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 12);
 
     ctx.fillStyle = '#e2e8f0';
     ctx.font = '16px system-ui, -apple-system, sans-serif';
-    ctx.fillText('Press [R] to race again', GAME_WIDTH / 2, GAME_HEIGHT / 2 + 24);
+    ctx.fillText('Press [R] to race again', GAME_WIDTH / 2, GAME_HEIGHT / 2 + 44);
     ctx.textAlign = 'left';
   }
 
