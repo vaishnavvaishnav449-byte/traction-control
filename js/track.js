@@ -3,8 +3,8 @@ export class Track {
     this.gameWidth = gameWidth;
     this.gameHeight = gameHeight;
 
-    // Road dimensions
-    this.roadWidth = 420;
+    // Road dimensions (Level 1 Training Track: wide road, simple turns)
+    this.roadWidth = 540;
     this.curbWidth = 22;
     this.curbSegmentHeight = 36;
     this.laneCount = 3;
@@ -14,13 +14,13 @@ export class Track {
     this.scrollDistance = 0;
     this.scrollSpeed = 260;
 
-    // Track segments: mix of straightaways and sharp turns
+    // Track segments: simple gentle turns for training
     this.segmentLength = 900;
     this.pattern = [
       { type: 'STRAIGHT', curve: 0 },
-      { type: 'SHARP RIGHT', curve: 185 },
+      { type: 'GENTLE RIGHT', curve: 110 },
       { type: 'STRAIGHT', curve: 0 },
-      { type: 'SHARP LEFT', curve: -185 },
+      { type: 'GENTLE LEFT', curve: -110 },
     ];
   }
 

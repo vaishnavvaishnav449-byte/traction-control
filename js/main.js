@@ -14,6 +14,12 @@ const track = new Track(GAME_WIDTH, GAME_HEIGHT);
 const playerCar = new PlayerCar(GAME_WIDTH, GAME_HEIGHT, track);
 const obstacleManager = new ObstacleManager(GAME_WIDTH, GAME_HEIGHT, track);
 
+const LEVEL_CONFIG = {
+  number: 1,
+  name: 'TRAINING TRACK',
+  enableObstacles: false,
+};
+
 let lastTime = 0;
 
 /**
@@ -47,11 +53,13 @@ function update(dt) {
   playerCar.update(dt);
   track.scrollSpeed = playerCar.speed;
   track.update(dt);
-  obstacleManager.update(dt, track.scrollSpeed);
 
-  const hit = obstacleManager.checkCollision(playerCar);
-  if (hit) {
-    playerCar.applyObstaclePenalty();
+  if (LEVEL_CONFIG.enableObstacles) {
+    obstacleManager.update(dt, track.scrollSpeed);
+    const hit = obstacleManager.checkCollision(playerCar);
+    if (hit) {
+      playerCar.applyObstaclePenalty();
+    }
   }
 }
 
@@ -143,13 +151,27 @@ function renderHUD() {
     ctx.fillText('BOUNDARY SCRAPE! -SPEED', 28, 122);
   }
 
+  // Level badge (top-right)
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+  ctx.beginPath();
+  ctx.roundRect(GAME_WIDTH - 226, 16, 210, 36, 8);
+  ctx.fill();
+
+  ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = '#e2e8f0';
+  ctx.textAlign = 'right';
+  ctx.fillText(`LEVEL ${LEVEL_CONFIG.number}: ${LEVEL_CONFIG.name}`, GAME_WIDTH - 28, 39);
+  ctx.textAlign = 'left';
+
   ctx.restore();
 }
 
 function render() {
   ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
   track.render(ctx);
-  obstacleManager.render(ctx);
+  if (LEVEL_CONFIG.enableObstacles) {
+    obstacleManager.render(ctx);
+  }
   playerCar.render(ctx);
   renderHUD();
 }
