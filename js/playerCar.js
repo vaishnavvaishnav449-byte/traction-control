@@ -120,15 +120,28 @@ export class PlayerCar {
     return offscreen;
   }
 
+  reset() {
+    this.x = this.track.getBoundsAt(this.baseY).center;
+    this.y = this.baseY;
+    this.vx = 0;
+    this.tilt = 0;
+    this.offRoad = false;
+    this.hitTimer = 0;
+    this.collisions = 0;
+    this.tractionMode = 'HIGH';
+    this.speed = this.tractionPresets.HIGH.cruiseSpeed;
+    this.keys.left = false;
+    this.keys.right = false;
+    this.keys.up = false;
+    this.keys.down = false;
+  }
+
   toggleTraction() {
     this.tractionMode = this.tractionMode === 'HIGH' ? 'LOW' : 'HIGH';
   }
 
   bindControls() {
     window.addEventListener('keydown', (e) => {
-      if ((e.key === 't' || e.key === 'T' || e.key === ' ') && !e.repeat) {
-        this.toggleTraction();
-      }
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') this.keys.left = true;
       if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') this.keys.right = true;
       if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') this.keys.up = true;
@@ -140,6 +153,13 @@ export class PlayerCar {
       if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') this.keys.right = false;
       if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') this.keys.up = false;
       if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') this.keys.down = false;
+    });
+
+    window.addEventListener('blur', () => {
+      this.keys.left = false;
+      this.keys.right = false;
+      this.keys.up = false;
+      this.keys.down = false;
     });
   }
 

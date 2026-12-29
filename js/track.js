@@ -17,19 +17,34 @@ export class Track {
 
   setLevel(levelNumber) {
     this.scrollDistance = 0;
-    if (levelNumber === 2) {
+    if (levelNumber === 3) {
+      this.roadWidth = 330;
+      this.finishDistance = 6500;
+      this.segmentLength = 460;
+      this.pattern = [
+        { type: 'STRAIGHT', startOffset: 0, endOffset: 0 },
+        { type: 'TIGHT RIGHT', startOffset: 0, endOffset: 210 },
+        { type: 'STRAIGHT', startOffset: 210, endOffset: 210 },
+        { type: 'TIGHT LEFT', startOffset: 210, endOffset: 0 },
+        { type: 'STRAIGHT', startOffset: 0, endOffset: 0 },
+        { type: 'CHICANE RIGHT', startOffset: 0, endOffset: 180 },
+        { type: 'CHICANE LEFT', startOffset: 180, endOffset: 0 },
+        { type: 'TIGHT RIGHT', startOffset: 0, endOffset: 220 },
+        { type: 'TIGHT LEFT', startOffset: 220, endOffset: 0 },
+      ];
+    } else if (levelNumber === 2) {
       // Level 2: Balanced medium-difficulty circuit
       this.roadWidth = 390;
       this.finishDistance = 4500;
       this.segmentLength = 560;
       this.pattern = [
-        { type: 'STRAIGHT', curve: 0 },
-        { type: 'TIGHT RIGHT', curve: 185 },
-        { type: 'STRAIGHT', curve: 0 },
-        { type: 'TIGHT LEFT', curve: -185 },
-        { type: 'STRAIGHT', curve: 0 },
-        { type: 'CHICANE RIGHT', curve: 165 },
-        { type: 'CHICANE LEFT', curve: -165 },
+        { type: 'STRAIGHT', startOffset: 0, endOffset: 0 },
+        { type: 'TIGHT RIGHT', startOffset: 0, endOffset: 185 },
+        { type: 'STRAIGHT', startOffset: 185, endOffset: 185 },
+        { type: 'TIGHT LEFT', startOffset: 185, endOffset: 0 },
+        { type: 'STRAIGHT', startOffset: 0, endOffset: 0 },
+        { type: 'CHICANE RIGHT', startOffset: 0, endOffset: 165 },
+        { type: 'CHICANE LEFT', startOffset: 165, endOffset: 0 },
       ];
     } else {
       // Level 1: Wide training track, simple gentle turns
@@ -37,10 +52,10 @@ export class Track {
       this.finishDistance = 3200;
       this.segmentLength = 900;
       this.pattern = [
-        { type: 'STRAIGHT', curve: 0 },
-        { type: 'GENTLE RIGHT', curve: 110 },
-        { type: 'STRAIGHT', curve: 0 },
-        { type: 'GENTLE LEFT', curve: -110 },
+        { type: 'STRAIGHT', startOffset: 0, endOffset: 0 },
+        { type: 'GENTLE RIGHT', startOffset: 0, endOffset: 110 },
+        { type: 'STRAIGHT', startOffset: 110, endOffset: 110 },
+        { type: 'GENTLE LEFT', startOffset: 110, endOffset: 0 },
       ];
     }
     this.laneWidth = this.roadWidth / this.laneCount;
@@ -58,11 +73,8 @@ export class Track {
     const segProgress = (wrappedY % this.segmentLength) / this.segmentLength;
 
     const currentSeg = this.pattern[segIndex];
-    const nextSeg = this.pattern[(segIndex + 1) % this.pattern.length];
-
-    // Smoothstep easing for natural arcade curve transitions
     const t = segProgress * segProgress * (3 - 2 * segProgress);
-    const offset = currentSeg.curve + (nextSeg.curve - currentSeg.curve) * t;
+    const offset = currentSeg.startOffset + (currentSeg.endOffset - currentSeg.startOffset) * t;
 
     return this.gameWidth / 2 + offset;
   }
@@ -94,6 +106,14 @@ export class Track {
       return delta > 0 ? 'SHARP RIGHT AHEAD' : 'SHARP LEFT AHEAD';
     }
     return null;
+  }
+
+  isTurnAt(screenY) {
+    const current = this.getRoadCenterAt(screenY);
+    const ahead = this.getRoadCenterAt(Math.max(0, screenY - 70));
+    const behind = this.getRoadCenterAt(Math.min(this.gameHeight, screenY + 70));
+    const slope = Math.abs(ahead - behind);
+    return slope > 8 || Math.abs(current - this.gameWidth / 2) > 55;
   }
 
   update(dt) {
@@ -160,10 +180,12 @@ export class Track {
       if (Math.abs(worldY - this.finishDistance) < 16) {
         const squareSize = 20;
         const row = Math.floor((worldY - (this.finishDistance - 16)) / 16);
-        const cols = Math.floor(this.roadWidth / squareSize);
+        const cols = Math.ceil(this.roadWidth / squareSize);
         for (let c = 0; c < cols; c++) {
+          const x = roadLeft + c * squareSize;
+          const w = Math.min(squareSize, roadRight - x);
           ctx.fillStyle = (c + row) % 2 === 0 ? '#ffffff' : '#111827';
-          ctx.fillRect(roadLeft + c * squareSize, y, squareSize, stripHeight);
+          ctx.fillRect(x, y, w, stripHeight);
         }
       }
     }

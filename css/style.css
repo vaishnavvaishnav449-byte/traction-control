@@ -36,3 +36,91 @@ body {
   border-radius: 8px;
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
 }
+
+#touch-controls,
+#touch-action {
+  display: none;
+}
+
+@media (hover: none), (pointer: coarse), (max-width: 900px) {
+  #touch-controls {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 10px;
+    z-index: 5;
+    align-items: flex-end;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  #touch-controls.is-playing {
+    display: flex;
+  }
+
+  .touch-cluster {
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .touch-center {
+    align-items: flex-end;
+  }
+
+  .touch-button {
+    width: 68px;
+    height: 54px;
+    border: 2px solid rgba(255, 255, 255, 0.7);
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.82);
+    color: #e2e8f0;
+    font: bold 12px system-ui, -apple-system, sans-serif;
+    touch-action: none;
+  }
+
+  .touch-button.is-held {
+    background: #4fd1c5;
+    color: #0f172a;
+  }
+
+  .touch-traction {
+    color: #4fd1c5;
+  }
+
+  .touch-pause {
+    color: #ffd166;
+  }
+
+  #touch-action {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    z-index: 6;
+    transform: translateX(-50%);
+    min-width: 150px;
+    height: 48px;
+    border: 2px solid #4fd1c5;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.94);
+    color: #4fd1c5;
+    font: bold 15px system-ui, -apple-system, sans-serif;
+    touch-action: none;
+  }
+
+  #touch-action.is-visible {
+    display: block;
+  }
+}
+
+@media (max-width: 620px), (max-height: 420px) {
+  .touch-button {
+    width: 58px;
+    height: 48px;
+    font-size: 10px;
+  }
+
+  .touch-cluster {
+    gap: 5px;
+  }
+}

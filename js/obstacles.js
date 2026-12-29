@@ -8,12 +8,17 @@ export class ObstacleManager {
     this.spawnInterval = 1.75;
   }
 
+  reset() {
+    this.obstacles = [];
+    this.spawnTimer = 1.4;
+  }
+
   spawnObstacle() {
     const bounds = this.track.getBoundsAt(0);
     const margin = 44;
-    const minX = bounds.left + margin;
-    const maxX = bounds.right - margin;
-    const x = minX + Math.random() * (maxX - minX);
+    const halfSpan = Math.max(20, bounds.width / 2 - margin);
+    const laneOffset = (Math.random() * 2 - 1) * halfSpan;
+    const x = bounds.center + laneOffset;
 
     const roll = Math.random();
     if (roll < 0.4) {
@@ -33,6 +38,7 @@ export class ObstacleManager {
     } else if (roll < 0.7) {
       this.obstacles.push({
         x,
+        laneOffset,
         y: -50,
         width: 56,
         height: 26,
@@ -42,6 +48,7 @@ export class ObstacleManager {
     } else {
       this.obstacles.push({
         x,
+        laneOffset,
         y: -50,
         width: 44,
         height: 74,
@@ -81,6 +88,10 @@ export class ObstacleManager {
           const amplitude = (bounds.width / 2) - halfW;
           obs.x = bounds.center + Math.sin(obs.phase) * amplitude;
         }
+      } else {
+        // Keep BARRIER and RIVAL aligned with the curving road
+        const bounds = this.track.getBoundsAt(obs.y);
+        obs.x = bounds.center + obs.laneOffset;
       }
 
       if (obs.y - obs.height / 2 > this.gameHeight + 40) {

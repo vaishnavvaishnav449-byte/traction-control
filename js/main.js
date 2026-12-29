@@ -9,14 +9,38 @@ const ASPECT_RATIO = GAME_WIDTH / GAME_HEIGHT;
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
 const container = document.getElementById('game-container');
+const touchControls = document.getElementById('touch-controls');
+const touchAction = document.getElementById('touch-action');
 
 const track = new Track(GAME_WIDTH, GAME_HEIGHT);
 const playerCar = new PlayerCar(GAME_WIDTH, GAME_HEIGHT, track);
 const obstacleManager = new ObstacleManager(GAME_WIDTH, GAME_HEIGHT, track);
 
 const LEVELS = {
-  1: { number: 1, name: 'TRAINING TRACK', enableObstacles: false },
-  2: { number: 2, name: 'TIGHT CIRCUIT', enableObstacles: true },
+  1: {
+    number: 1,
+    name: 'TRAINING TRACK',
+    enableObstacles: false,
+    timeLimit: null,
+    collisionLimit: null,
+    finishDistance: 3200,
+  },
+  2: {
+    number: 2,
+    name: 'SWITCHBACK SPRINT',
+    enableObstacles: true,
+    timeLimit: 22,
+    collisionLimit: 3,
+    finishDistance: 4500,
+  },
+  3: {
+    number: 3,
+    name: 'APEX ASSAULT',
+    enableObstacles: true,
+    timeLimit: 32,
+    collisionLimit: 2,
+    finishDistance: 6500,
+  },
 };
 
 const GAME_STATES = {
@@ -36,6 +60,7 @@ const objective = {
   finished: false,
   failed: false,
   timeRemaining: null,
+  failReason: '',
 };
 
 const scoreState = {
@@ -47,16 +72,14 @@ const scoreState = {
 function loadLevel(levelNumber, nextState = GAME_STATES.PLAYING) {
   LEVEL_CONFIG = LEVELS[levelNumber] || LEVELS[1];
   track.setLevel(LEVEL_CONFIG.number);
-  obstacleManager.obstacles = [];
-  playerCar.x = track.getBoundsAt(playerCar.baseY).center;
-  playerCar.vx = 0;
-  playerCar.speed = playerCar.tractionPresets[playerCar.tractionMode].cruiseSpeed;
-  playerCar.hitTimer = 0;
+  obstacleManager.reset();
+  playerCar.reset();
   objective.usedHigh = false;
   objective.usedLow = false;
   objective.finished = false;
   objective.failed = false;
-  objective.timeRemaining = LEVEL_CONFIG.number === 2 ? 30 : null;
+  objective.timeRemaining = LEVEL_CONFIG.timeLimit;
+  objective.failReason = '';
   scoreState.score = 0;
   scoreState.inTurn = false;
   scoreState.turnClean = true;
@@ -67,6 +90,7 @@ window.addEventListener('keydown', (e) => {
   if (gameState === GAME_STATES.START) {
     if (e.key === '1') loadLevel(1, GAME_STATES.PLAYING);
     if (e.key === '2') loadLevel(2, GAME_STATES.PLAYING);
+    if (e.key === '3') loadLevel(3, GAME_STATES.PLAYING);
     if (e.key === 'Enter' || e.key === ' ') loadLevel(LEVEL_CONFIG.number, GAME_STATES.PLAYING);
     return;
   }
@@ -85,15 +109,99 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
+  if ((e.key === 't' || e.key === 'T' || e.key === ' ') && !e.repeat && gameState === GAME_STATES.PLAYING) {
+    playerCar.toggleTraction();
+    return;
+  }
+
   if (e.key === '1') loadLevel(1, GAME_STATES.PLAYING);
   if (e.key === '2') loadLevel(2, GAME_STATES.PLAYING);
+  if (e.key === '3') loadLevel(3, GAME_STATES.PLAYING);
   if ((e.key === 'r' || e.key === 'R') && !e.repeat) {
     loadLevel(LEVEL_CONFIG.number, GAME_STATES.PLAYING);
   }
   if ((e.key === 'n' || e.key === 'N' || e.key === 'Enter') && gameState === GAME_STATES.LEVEL_COMPLETE && LEVEL_CONFIG.number === 1) {
     loadLevel(2, GAME_STATES.PLAYING);
   }
+  if ((e.key === 'n' || e.key === 'N' || e.key === 'Enter') && gameState === GAME_STATES.LEVEL_COMPLETE && LEVEL_CONFIG.number === 2) {
+    loadLevel(3, GAME_STATES.PLAYING);
+  }
 });
+
+window.addEventListener('blur', () => {
+  if (gameState === GAME_STATES.PLAYING) {
+    gameState = GAME_STATES.PAUSED;
+  }
+});
+
+function setTouchControl(control, active) {
+  if (control === 'left' || control === 'right' || control === 'up' || control === 'down') {
+    playerCar.keys[control] = active;
+  }
+}
+
+for (const button of document.querySelectorAll('[data-control]')) {
+  const control = button.dataset.control;
+
+  button.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    button.setPointerCapture(e.pointerId);
+
+    if (control === 'traction') {
+      if (gameState === GAME_STATES.PLAYING) playerCar.toggleTraction();
+      return;
+    }
+    if (control === 'pause') {
+      if (gameState === GAME_STATES.PLAYING) gameState = GAME_STATES.PAUSED;
+      else if (gameState === GAME_STATES.PAUSED) gameState = GAME_STATES.PLAYING;
+      return;
+    }
+
+    if (gameState === GAME_STATES.PLAYING) {
+      setTouchControl(control, true);
+      button.classList.add('is-held');
+    }
+  });
+
+  const release = () => {
+    setTouchControl(control, false);
+    button.classList.remove('is-held');
+  };
+  button.addEventListener('pointerup', release);
+  button.addEventListener('pointercancel', release);
+  button.addEventListener('lostpointercapture', release);
+  button.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
+touchAction.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (gameState === GAME_STATES.START) {
+    loadLevel(LEVEL_CONFIG.number, GAME_STATES.PLAYING);
+  } else if (gameState === GAME_STATES.PAUSED) {
+    gameState = GAME_STATES.PLAYING;
+  } else if (gameState === GAME_STATES.LEVEL_COMPLETE) {
+    const nextLevel = LEVEL_CONFIG.number === 1 ? 2 : LEVEL_CONFIG.number === 2 ? 3 : 3;
+    loadLevel(nextLevel, GAME_STATES.PLAYING);
+  } else if (gameState === GAME_STATES.GAME_OVER) {
+    loadLevel(LEVEL_CONFIG.number, GAME_STATES.PLAYING);
+  }
+});
+
+function syncTouchUI() {
+  touchControls.classList.toggle('is-playing', gameState === GAME_STATES.PLAYING);
+  const actionVisible =
+    gameState === GAME_STATES.START ||
+    gameState === GAME_STATES.PAUSED ||
+    gameState === GAME_STATES.LEVEL_COMPLETE ||
+    gameState === GAME_STATES.GAME_OVER;
+  touchAction.classList.toggle('is-visible', actionVisible);
+
+  if (gameState === GAME_STATES.START) touchAction.textContent = 'START';
+  else if (gameState === GAME_STATES.PAUSED) touchAction.textContent = 'RESUME';
+  else if (gameState === GAME_STATES.LEVEL_COMPLETE) {
+    touchAction.textContent = LEVEL_CONFIG.number < 3 ? 'NEXT LEVEL' : 'RESTART';
+  } else if (gameState === GAME_STATES.GAME_OVER) touchAction.textContent = 'RESTART';
+}
 
 let lastTime = 0;
 
@@ -131,11 +239,12 @@ function update(dt) {
   track.scrollSpeed = playerCar.speed;
   track.update(dt);
 
-  // Level 2 countdown timer
-  if (LEVEL_CONFIG.number === 2 && objective.timeRemaining !== null) {
+  // Countdown timer for timed levels
+  if (objective.timeRemaining !== null) {
     objective.timeRemaining = Math.max(0, objective.timeRemaining - dt);
     if (objective.timeRemaining <= 0) {
       objective.failed = true;
+      objective.failReason = 'TIME EXPIRED!';
       gameState = GAME_STATES.GAME_OVER;
       return;
     }
@@ -146,7 +255,7 @@ function update(dt) {
   if (playerCar.tractionMode === 'LOW') objective.usedLow = true;
 
   // Driving performance score (earned while on-road; 1.5x bonus on straights in LOW traction)
-  const onTurn = Math.abs(track.getRoadCenterAt(playerCar.y) - GAME_WIDTH / 2) > 40;
+  const onTurn = track.isTurnAt(playerCar.y);
   if (!playerCar.offRoad && playerCar.hitTimer <= 0) {
     const modeMultiplier = !onTurn && playerCar.tractionMode === 'LOW' ? 1.5 : 1;
     scoreState.score += (playerCar.speed / 100) * 12 * modeMultiplier * dt;
@@ -169,7 +278,8 @@ function update(dt) {
   }
 
   // Check finish line
-  if (track.scrollDistance >= track.finishDistance && objective.usedHigh && objective.usedLow) {
+  const level1ObjectivesMet = LEVEL_CONFIG.number !== 1 || (objective.usedHigh && objective.usedLow);
+  if (track.scrollDistance >= LEVEL_CONFIG.finishDistance && level1ObjectivesMet) {
     objective.finished = true;
     scoreState.score += 1000;
     gameState = GAME_STATES.LEVEL_COMPLETE;
@@ -181,6 +291,12 @@ function update(dt) {
       const hit = obstacleManager.checkCollision(playerCar);
       if (hit) {
         playerCar.applyObstaclePenalty();
+        scoreState.score = Math.max(0, scoreState.score - 250);
+        if (LEVEL_CONFIG.collisionLimit !== null && playerCar.collisions >= LEVEL_CONFIG.collisionLimit) {
+          objective.failed = true;
+          objective.failReason = 'COLLISION LIMIT REACHED!';
+          gameState = GAME_STATES.GAME_OVER;
+        }
       }
     }
   }
@@ -308,7 +424,7 @@ function renderHUD() {
   ctx.fillStyle = '#f6ad55';
   ctx.fillText('TC: OFF (Low) -> Best for straight speed', GAME_WIDTH - 284, 122);
 
-  // Level 1 Objective Checklist (bottom-left)
+  // Level Objective Checklist (bottom-left)
   ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
   ctx.beginPath();
   ctx.roundRect(16, GAME_HEIGHT - 96, 260, 80, 8);
@@ -316,17 +432,31 @@ function renderHUD() {
 
   ctx.font = 'bold 12px system-ui, -apple-system, sans-serif';
   ctx.fillStyle = '#e2e8f0';
-  ctx.fillText('OBJECTIVE: COMPLETE LEVEL 1', 28, GAME_HEIGHT - 74);
+  ctx.fillText(`OBJECTIVE: COMPLETE LEVEL ${LEVEL_CONFIG.number}`, 28, GAME_HEIGHT - 74);
 
-  ctx.fillStyle = objective.usedHigh ? '#4fd1c5' : '#94a3b8';
-  ctx.fillText(`${objective.usedHigh ? '[x]' : '[ ]'} Use High Traction (TC: ON)`, 28, GAME_HEIGHT - 54);
+  const distLeft = Math.max(0, Math.round((LEVEL_CONFIG.finishDistance - track.scrollDistance) / 10));
+  if (LEVEL_CONFIG.number === 1) {
+    ctx.fillStyle = objective.usedHigh ? '#4fd1c5' : '#94a3b8';
+    ctx.fillText(`${objective.usedHigh ? '[x]' : '[ ]'} Use High Traction (TC: ON)`, 28, GAME_HEIGHT - 54);
 
-  ctx.fillStyle = objective.usedLow ? '#4fd1c5' : '#94a3b8';
-  ctx.fillText(`${objective.usedLow ? '[x]' : '[ ]'} Use Low Traction (TC: OFF)`, 28, GAME_HEIGHT - 36);
+    ctx.fillStyle = objective.usedLow ? '#4fd1c5' : '#94a3b8';
+    ctx.fillText(`${objective.usedLow ? '[x]' : '[ ]'} Use Low Traction (TC: OFF)`, 28, GAME_HEIGHT - 36);
 
-  const distLeft = Math.max(0, Math.round((track.finishDistance - track.scrollDistance) / 10));
-  ctx.fillStyle = objective.finished ? '#4fd1c5' : '#e2e8f0';
-  ctx.fillText(`${objective.finished ? '[x]' : '[ ]'} Reach Finish Line (${distLeft}m)`, 28, GAME_HEIGHT - 18);
+    ctx.fillStyle = objective.finished ? '#4fd1c5' : '#e2e8f0';
+    ctx.fillText(`${objective.finished ? '[x]' : '[ ]'} Reach Finish Line (${distLeft}m)`, 28, GAME_HEIGHT - 18);
+  } else if (LEVEL_CONFIG.number === 2) {
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(`3-hit limit & beat ${LEVEL_CONFIG.timeLimit}s`, 28, GAME_HEIGHT - 54);
+
+    ctx.fillStyle = objective.finished ? '#4fd1c5' : '#e2e8f0';
+    ctx.fillText(`${objective.finished ? '[x]' : '[ ]'} Reach Finish Line (${distLeft}m)`, 28, GAME_HEIGHT - 32);
+  } else {
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(`2-hit limit & beat ${LEVEL_CONFIG.timeLimit}s`, 28, GAME_HEIGHT - 54);
+
+    ctx.fillStyle = objective.finished ? '#4fd1c5' : '#e2e8f0';
+    ctx.fillText(`${objective.finished ? '[x]' : '[ ]'} Reach Finish Line (${distLeft}m)`, 28, GAME_HEIGHT - 32);
+  }
 
   // Start Screen Overlay
   if (gameState === GAME_STATES.START) {
@@ -344,7 +474,7 @@ function renderHUD() {
 
     ctx.fillStyle = '#ffd166';
     ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
-    ctx.fillText('Press [Enter] to Start  |  [1] Level 1  |  [2] Level 2', GAME_WIDTH / 2, GAME_HEIGHT / 2 + 34);
+    ctx.fillText('Press [Enter] to Start  |  [1] Training  |  [2] Sprint  |  [3] Apex', GAME_WIDTH / 2, GAME_HEIGHT / 2 + 34);
     ctx.textAlign = 'left';
   }
 
@@ -383,7 +513,9 @@ function renderHUD() {
     const nextHint =
       LEVEL_CONFIG.number === 1
         ? 'Press [N] / [Enter] for Level 2  |  [R] Restart  |  [M] Main Menu'
-        : 'Press [R] Restart  |  [1] Level 1  |  [M] Main Menu';
+        : LEVEL_CONFIG.number === 2
+          ? 'Press [N] / [Enter] for Level 3  |  [R] Restart  |  [M] Main Menu'
+          : 'Press [R] Restart  |  [1] Level 1  |  [M] Main Menu';
     ctx.fillText(nextHint, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 44);
     ctx.textAlign = 'left';
   }
@@ -396,7 +528,7 @@ function renderHUD() {
     ctx.fillStyle = '#fc8181';
     ctx.font = 'bold 36px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('TIME EXPIRED!', GAME_WIDTH / 2, GAME_HEIGHT / 2 - 22);
+    ctx.fillText(objective.failReason || 'RACE FAILED!', GAME_WIDTH / 2, GAME_HEIGHT / 2 - 22);
 
     ctx.fillStyle = '#ffd166';
     ctx.font = 'bold 20px system-ui, -apple-system, sans-serif';
@@ -419,6 +551,7 @@ function render() {
   }
   playerCar.render(ctx);
   renderHUD();
+  syncTouchUI();
 }
 
 function gameLoop(timestamp) {

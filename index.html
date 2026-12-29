@@ -3,13 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HTML5 Canvas Game</title>
+  <title>Traction Racer</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <main id="game-container">
     <canvas id="game-canvas"></canvas>
   </main>
+  <div id="touch-controls" aria-label="Touch driving controls">
+    <div class="touch-cluster">
+      <button class="touch-button" data-control="left" aria-label="Steer left">LEFT</button>
+      <button class="touch-button" data-control="right" aria-label="Steer right">RIGHT</button>
+    </div>
+    <div class="touch-cluster touch-center">
+      <button class="touch-button touch-traction" data-control="traction" aria-label="Toggle traction control">TC</button>
+      <button class="touch-button touch-pause" data-control="pause" aria-label="Pause game">PAUSE</button>
+    </div>
+    <div class="touch-cluster">
+      <button class="touch-button" data-control="up" aria-label="Accelerate">GAS</button>
+      <button class="touch-button" data-control="down" aria-label="Brake">BRAKE</button>
+    </div>
+  </div>
+  <button id="touch-action" aria-label="Game action">START</button>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>
