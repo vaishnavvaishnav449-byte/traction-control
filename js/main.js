@@ -163,6 +163,18 @@ function renderHUD() {
   ctx.fillText(`LEVEL ${LEVEL_CONFIG.number}: ${LEVEL_CONFIG.name}`, GAME_WIDTH - 28, 39);
   ctx.textAlign = 'left';
 
+  // Simple on-screen driving tip
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+  ctx.beginPath();
+  ctx.roundRect(GAME_WIDTH - 296, 60, 280, 56, 8);
+  ctx.fill();
+
+  ctx.font = 'bold 12px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = '#4fd1c5';
+  ctx.fillText('TC: ON (High)  -> Best for sharp turns', GAME_WIDTH - 284, 82);
+  ctx.fillStyle = '#f6ad55';
+  ctx.fillText('TC: OFF (Low) -> Best for straight speed', GAME_WIDTH - 284, 102);
+
   ctx.restore();
 }
 
