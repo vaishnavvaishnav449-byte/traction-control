@@ -80,9 +80,14 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
+  if ((e.key === 'm' || e.key === 'M') && !e.repeat) {
+    loadLevel(LEVEL_CONFIG.number, GAME_STATES.START);
+    return;
+  }
+
   if (e.key === '1') loadLevel(1, GAME_STATES.PLAYING);
   if (e.key === '2') loadLevel(2, GAME_STATES.PLAYING);
-  if ((e.key === 'r' || e.key === 'R') && (gameState === GAME_STATES.LEVEL_COMPLETE || gameState === GAME_STATES.GAME_OVER)) {
+  if ((e.key === 'r' || e.key === 'R') && !e.repeat) {
     loadLevel(LEVEL_CONFIG.number, GAME_STATES.PLAYING);
   }
   if ((e.key === 'n' || e.key === 'N' || e.key === 'Enter') && gameState === GAME_STATES.LEVEL_COMPLETE && LEVEL_CONFIG.number === 1) {
@@ -353,7 +358,7 @@ function renderHUD() {
 
     ctx.fillStyle = '#e2e8f0';
     ctx.font = '16px system-ui, -apple-system, sans-serif';
-    ctx.fillText('Press [P] or [Esc] to resume', GAME_WIDTH / 2, GAME_HEIGHT / 2 + 24);
+    ctx.fillText('Press [P] or [Esc] to resume  |  [R] Restart  |  [M] Main Menu', GAME_WIDTH / 2, GAME_HEIGHT / 2 + 24);
     ctx.textAlign = 'left';
   }
 
@@ -374,7 +379,9 @@ function renderHUD() {
     ctx.fillStyle = '#e2e8f0';
     ctx.font = '16px system-ui, -apple-system, sans-serif';
     const nextHint =
-      LEVEL_CONFIG.number === 1 ? 'Press [N] / [Enter] for Level 2  |  [R] Replay' : 'Press [R] to race again  |  [1] Level 1';
+      LEVEL_CONFIG.number === 1
+        ? 'Press [N] / [Enter] for Level 2  |  [R] Restart  |  [M] Main Menu'
+        : 'Press [R] Restart  |  [1] Level 1  |  [M] Main Menu';
     ctx.fillText(nextHint, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 44);
     ctx.textAlign = 'left';
   }
@@ -395,7 +402,7 @@ function renderHUD() {
 
     ctx.fillStyle = '#e2e8f0';
     ctx.font = '16px system-ui, -apple-system, sans-serif';
-    ctx.fillText('Press [R] to try again  |  [1] Level 1', GAME_WIDTH / 2, GAME_HEIGHT / 2 + 44);
+    ctx.fillText('Press [R] Restart  |  [1] Level 1  |  [M] Main Menu', GAME_WIDTH / 2, GAME_HEIGHT / 2 + 44);
     ctx.textAlign = 'left';
   }
 
