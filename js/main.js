@@ -42,8 +42,9 @@ function resizeCanvas() {
 }
 
 function update(dt) {
-  track.update(dt);
   playerCar.update(dt);
+  track.scrollSpeed = playerCar.speed;
+  track.update(dt);
 }
 
 function render() {

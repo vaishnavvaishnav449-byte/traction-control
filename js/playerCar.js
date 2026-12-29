@@ -6,10 +6,23 @@ export class PlayerCar {
 
     // Position centered on the road, near the bottom
     this.x = (trackBounds.left + trackBounds.right) / 2;
-    this.y = gameHeight - 110;
+    this.baseY = gameHeight - 115;
+    this.y = this.baseY;
 
-    this.speedX = 340;
-    this.speedY = 240;
+    // Smooth lateral physics
+    this.vx = 0;
+    this.maxSpeedX = 380;
+    this.accelX = 2200;
+    this.frictionX = 10;
+
+    // Forward racing speed (controls track scroll & subtle vertical lean)
+    this.speed = 260;
+    this.minSpeed = 120;
+    this.maxSpeed = 620;
+    this.cruiseSpeed = 260;
+    this.accelForward = 420;
+    this.brakeDecel = 560;
+
     this.minY = 80;
     this.maxY = gameHeight - this.height / 2 - 16;
 
@@ -100,27 +113,51 @@ export class PlayerCar {
   }
 
   update(dt) {
-    let moveX = 0;
-    let moveY = 0;
+    // Smooth lateral acceleration & deceleration
+    let steerInput = 0;
+    if (this.keys.left) steerInput -= 1;
+    if (this.keys.right) steerInput += 1;
 
-    if (this.keys.left) moveX -= 1;
-    if (this.keys.right) moveX += 1;
-    if (this.keys.up) moveY -= 1;
-    if (this.keys.down) moveY += 1;
+    if (steerInput !== 0) {
+      this.vx += steerInput * this.accelX * dt;
+      if (this.vx > this.maxSpeedX) this.vx = this.maxSpeedX;
+      if (this.vx < -this.maxSpeedX) this.vx = -this.maxSpeedX;
+    } else {
+      // Smoothly damp lateral velocity when no steering key is held
+      this.vx -= this.vx * Math.min(1, this.frictionX * dt);
+      if (Math.abs(this.vx) < 1) this.vx = 0;
+    }
 
-    this.x += moveX * this.speedX * dt;
-    this.y += moveY * this.speedY * dt;
+    this.x += this.vx * dt;
 
-    // Smooth steering tilt
-    const targetTilt = moveX * 0.08;
+    // Smooth forward acceleration & deceleration
+    if (this.keys.up) {
+      this.speed = Math.min(this.maxSpeed, this.speed + this.accelForward * dt);
+    } else if (this.keys.down) {
+      this.speed = Math.max(this.minSpeed, this.speed - this.brakeDecel * dt);
+    } else {
+      // Gently coast back toward cruise speed
+      const diff = this.cruiseSpeed - this.speed;
+      this.speed += diff * Math.min(1, dt * 2.2);
+    }
+
+    // Subtle vertical position response to acceleration/braking
+    const speedRatio = (this.speed - this.cruiseSpeed) / (this.maxSpeed - this.minSpeed);
+    const targetY = this.baseY - speedRatio * 55;
+    this.y += (targetY - this.y) * Math.min(1, dt * 8);
+
+    // Smooth steering tilt proportional to lateral velocity
+    const targetTilt = (this.vx / this.maxSpeedX) * 0.1;
     this.tilt += (targetTilt - this.tilt) * Math.min(1, dt * 14);
 
-    // Clamp within road boundaries
+    // Clamp within road boundaries and zero out lateral velocity on contact
     const halfW = this.width / 2;
     if (this.x - halfW < this.trackBounds.left) {
       this.x = this.trackBounds.left + halfW;
+      this.vx = 0;
     } else if (this.x + halfW > this.trackBounds.right) {
       this.x = this.trackBounds.right - halfW;
+      this.vx = 0;
     }
 
     if (this.y < this.minY) this.y = this.minY;
