@@ -11,6 +11,8 @@ export class PlayerCar {
     this.baseY = gameHeight - 115;
     this.y = this.baseY;
     this.offRoad = false;
+    this.hitTimer = 0;
+    this.collisions = 0;
 
     // Smooth lateral physics & traction-based arcade driving presets
     this.vx = 0;
@@ -141,7 +143,17 @@ export class PlayerCar {
     });
   }
 
+  applyObstaclePenalty() {
+    const handling = this.tractionPresets[this.tractionMode];
+    this.speed = Math.max(handling.minSpeed, this.speed * 0.45);
+    this.hitTimer = 0.75;
+    this.collisions += 1;
+  }
+
   update(dt) {
+    if (this.hitTimer > 0) {
+      this.hitTimer = Math.max(0, this.hitTimer - dt);
+    }
     const handling = this.tractionPresets[this.tractionMode];
 
     // Smooth lateral acceleration & deceleration
@@ -220,6 +232,11 @@ export class PlayerCar {
     ctx.beginPath();
     ctx.roundRect(-this.width / 2 + 4, -this.height / 2 + 6, this.width, this.height, 10);
     ctx.fill();
+
+    // Blink effect during obstacle collision penalty
+    if (this.hitTimer > 0 && Math.floor(this.hitTimer * 16) % 2 === 0) {
+      ctx.globalAlpha = 0.45;
+    }
 
     // Draw 2D car sprite
     ctx.drawImage(this.sprite, -this.width / 2, -this.height / 2);

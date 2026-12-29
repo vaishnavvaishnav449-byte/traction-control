@@ -1,5 +1,6 @@
 import { Track } from './track.js';
 import { PlayerCar } from './playerCar.js';
+import { ObstacleManager } from './obstacles.js';
 
 const GAME_WIDTH = 960;
 const GAME_HEIGHT = 540;
@@ -11,6 +12,7 @@ const container = document.getElementById('game-container');
 
 const track = new Track(GAME_WIDTH, GAME_HEIGHT);
 const playerCar = new PlayerCar(GAME_WIDTH, GAME_HEIGHT, track);
+const obstacleManager = new ObstacleManager(GAME_WIDTH, GAME_HEIGHT, track);
 
 let lastTime = 0;
 
@@ -45,6 +47,12 @@ function update(dt) {
   playerCar.update(dt);
   track.scrollSpeed = playerCar.speed;
   track.update(dt);
+  obstacleManager.update(dt, track.scrollSpeed);
+
+  const hit = obstacleManager.checkCollision(playerCar);
+  if (hit) {
+    playerCar.applyObstaclePenalty();
+  }
 }
 
 function renderHUD() {
@@ -124,12 +132,24 @@ function renderHUD() {
     ctx.textAlign = 'left';
   }
 
+  // Collision / off-road penalty indicator
+  if (playerCar.hitTimer > 0) {
+    ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = '#fc8181';
+    ctx.fillText('COLLISION! SPEED PENALTY', 28, 122);
+  } else if (playerCar.offRoad) {
+    ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = '#f6ad55';
+    ctx.fillText('BOUNDARY SCRAPE! -SPEED', 28, 122);
+  }
+
   ctx.restore();
 }
 
 function render() {
   ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
   track.render(ctx);
+  obstacleManager.render(ctx);
   playerCar.render(ctx);
   renderHUD();
 }
