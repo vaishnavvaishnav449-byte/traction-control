@@ -19,7 +19,16 @@ const LEVELS = {
   2: { number: 2, name: 'TIGHT CIRCUIT', enableObstacles: true },
 };
 
+const GAME_STATES = {
+  START: 'START',
+  PLAYING: 'PLAYING',
+  PAUSED: 'PAUSED',
+  LEVEL_COMPLETE: 'LEVEL_COMPLETE',
+  GAME_OVER: 'GAME_OVER',
+};
+
 let LEVEL_CONFIG = LEVELS[1];
+let gameState = GAME_STATES.START;
 
 const objective = {
   usedHigh: false,
@@ -35,7 +44,7 @@ const scoreState = {
   turnClean: true,
 };
 
-function loadLevel(levelNumber) {
+function loadLevel(levelNumber, nextState = GAME_STATES.PLAYING) {
   LEVEL_CONFIG = LEVELS[levelNumber] || LEVELS[1];
   track.setLevel(LEVEL_CONFIG.number);
   obstacleManager.obstacles = [];
@@ -51,16 +60,33 @@ function loadLevel(levelNumber) {
   scoreState.score = 0;
   scoreState.inTurn = false;
   scoreState.turnClean = true;
+  gameState = nextState;
 }
 
 window.addEventListener('keydown', (e) => {
-  if (e.key === '1') loadLevel(1);
-  if (e.key === '2') loadLevel(2);
-  if ((e.key === 'r' || e.key === 'R') && (objective.finished || objective.failed)) {
-    loadLevel(LEVEL_CONFIG.number);
+  if (gameState === GAME_STATES.START) {
+    if (e.key === '1') loadLevel(1, GAME_STATES.PLAYING);
+    if (e.key === '2') loadLevel(2, GAME_STATES.PLAYING);
+    if (e.key === 'Enter' || e.key === ' ') loadLevel(LEVEL_CONFIG.number, GAME_STATES.PLAYING);
+    return;
   }
-  if ((e.key === 'n' || e.key === 'N' || e.key === 'Enter') && objective.finished && LEVEL_CONFIG.number === 1) {
-    loadLevel(2);
+
+  if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && !e.repeat) {
+    if (gameState === GAME_STATES.PLAYING) {
+      gameState = GAME_STATES.PAUSED;
+    } else if (gameState === GAME_STATES.PAUSED) {
+      gameState = GAME_STATES.PLAYING;
+    }
+    return;
+  }
+
+  if (e.key === '1') loadLevel(1, GAME_STATES.PLAYING);
+  if (e.key === '2') loadLevel(2, GAME_STATES.PLAYING);
+  if ((e.key === 'r' || e.key === 'R') && (gameState === GAME_STATES.LEVEL_COMPLETE || gameState === GAME_STATES.GAME_OVER)) {
+    loadLevel(LEVEL_CONFIG.number, GAME_STATES.PLAYING);
+  }
+  if ((e.key === 'n' || e.key === 'N' || e.key === 'Enter') && gameState === GAME_STATES.LEVEL_COMPLETE && LEVEL_CONFIG.number === 1) {
+    loadLevel(2, GAME_STATES.PLAYING);
   }
 });
 
@@ -94,7 +120,7 @@ function resizeCanvas() {
 }
 
 function update(dt) {
-  if (objective.finished || objective.failed) return;
+  if (gameState !== GAME_STATES.PLAYING) return;
 
   playerCar.update(dt);
   track.scrollSpeed = playerCar.speed;
@@ -105,6 +131,7 @@ function update(dt) {
     objective.timeRemaining = Math.max(0, objective.timeRemaining - dt);
     if (objective.timeRemaining <= 0) {
       objective.failed = true;
+      gameState = GAME_STATES.GAME_OVER;
       return;
     }
   }
@@ -140,6 +167,7 @@ function update(dt) {
   if (track.scrollDistance >= track.finishDistance && objective.usedHigh && objective.usedLow) {
     objective.finished = true;
     scoreState.score += 1000;
+    gameState = GAME_STATES.LEVEL_COMPLETE;
   }
 
   if (LEVEL_CONFIG.enableObstacles) {
@@ -293,8 +321,44 @@ function renderHUD() {
   ctx.fillStyle = objective.finished ? '#4fd1c5' : '#e2e8f0';
   ctx.fillText(`${objective.finished ? '[x]' : '[ ]'} Reach Finish Line (${distLeft}m)`, 28, GAME_HEIGHT - 18);
 
+  // Start Screen Overlay
+  if (gameState === GAME_STATES.START) {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#4fd1c5';
+    ctx.font = 'bold 40px system-ui, -apple-system, sans-serif';
+    ctx.fillText('TRACTION RACER', GAME_WIDTH / 2, GAME_HEIGHT / 2 - 64);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '16px system-ui, -apple-system, sans-serif';
+    ctx.fillText('Steer: Arrow Keys / WASD   |   Traction Control: [T] / [Space]   |   Pause: [P]', GAME_WIDTH / 2, GAME_HEIGHT / 2 - 16);
+
+    ctx.fillStyle = '#ffd166';
+    ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText('Press [Enter] to Start  |  [1] Level 1  |  [2] Level 2', GAME_WIDTH / 2, GAME_HEIGHT / 2 + 34);
+    ctx.textAlign = 'left';
+  }
+
+  // Paused Overlay
+  if (gameState === GAME_STATES.PAUSED) {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffd166';
+    ctx.font = 'bold 36px system-ui, -apple-system, sans-serif';
+    ctx.fillText('PAUSED', GAME_WIDTH / 2, GAME_HEIGHT / 2 - 12);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '16px system-ui, -apple-system, sans-serif';
+    ctx.fillText('Press [P] or [Esc] to resume', GAME_WIDTH / 2, GAME_HEIGHT / 2 + 24);
+    ctx.textAlign = 'left';
+  }
+
   // Level Complete Overlay
-  if (objective.finished) {
+  if (gameState === GAME_STATES.LEVEL_COMPLETE) {
     ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
     ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
@@ -316,7 +380,7 @@ function renderHUD() {
   }
 
   // Time Expired Lose Overlay
-  if (objective.failed) {
+  if (gameState === GAME_STATES.GAME_OVER) {
     ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
     ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
