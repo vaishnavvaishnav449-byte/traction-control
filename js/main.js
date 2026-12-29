@@ -25,6 +25,8 @@ const objective = {
   usedHigh: false,
   usedLow: false,
   finished: false,
+  failed: false,
+  timeRemaining: null,
 };
 
 const scoreState = {
@@ -44,6 +46,8 @@ function loadLevel(levelNumber) {
   objective.usedHigh = false;
   objective.usedLow = false;
   objective.finished = false;
+  objective.failed = false;
+  objective.timeRemaining = LEVEL_CONFIG.number === 2 ? 25 : null;
   scoreState.score = 0;
   scoreState.inTurn = false;
   scoreState.turnClean = true;
@@ -52,7 +56,7 @@ function loadLevel(levelNumber) {
 window.addEventListener('keydown', (e) => {
   if (e.key === '1') loadLevel(1);
   if (e.key === '2') loadLevel(2);
-  if ((e.key === 'r' || e.key === 'R') && objective.finished) {
+  if ((e.key === 'r' || e.key === 'R') && (objective.finished || objective.failed)) {
     loadLevel(LEVEL_CONFIG.number);
   }
   if ((e.key === 'n' || e.key === 'N' || e.key === 'Enter') && objective.finished && LEVEL_CONFIG.number === 1) {
@@ -90,11 +94,20 @@ function resizeCanvas() {
 }
 
 function update(dt) {
-  if (objective.finished) return;
+  if (objective.finished || objective.failed) return;
 
   playerCar.update(dt);
   track.scrollSpeed = playerCar.speed;
   track.update(dt);
+
+  // Level 2 countdown timer
+  if (LEVEL_CONFIG.number === 2 && objective.timeRemaining !== null) {
+    objective.timeRemaining = Math.max(0, objective.timeRemaining - dt);
+    if (objective.timeRemaining <= 0) {
+      objective.failed = true;
+      return;
+    }
+  }
 
   // Track traction mode usage for Level 1 objective
   if (playerCar.tractionMode === 'HIGH') objective.usedHigh = true;
@@ -240,6 +253,12 @@ function renderHUD() {
   ctx.font = 'bold 15px system-ui, -apple-system, sans-serif';
   ctx.fillStyle = '#ffd166';
   ctx.fillText(`SCORE: ${Math.floor(scoreState.score)}`, GAME_WIDTH - 28, 60);
+
+  if (objective.timeRemaining !== null) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = objective.timeRemaining < 6 ? '#fc8181' : '#e2e8f0';
+    ctx.fillText(`TIME: ${objective.timeRemaining.toFixed(1)}s`, GAME_WIDTH - 234, 60);
+  }
   ctx.textAlign = 'left';
 
   // Simple on-screen driving tip
@@ -293,6 +312,26 @@ function renderHUD() {
     const nextHint =
       LEVEL_CONFIG.number === 1 ? 'Press [N] / [Enter] for Level 2  |  [R] Replay' : 'Press [R] to race again  |  [1] Level 1';
     ctx.fillText(nextHint, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 44);
+    ctx.textAlign = 'left';
+  }
+
+  // Time Expired Lose Overlay
+  if (objective.failed) {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+    ctx.fillStyle = '#fc8181';
+    ctx.font = 'bold 36px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('TIME EXPIRED!', GAME_WIDTH / 2, GAME_HEIGHT / 2 - 22);
+
+    ctx.fillStyle = '#ffd166';
+    ctx.font = 'bold 20px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`SCORE: ${Math.floor(scoreState.score)}`, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 12);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '16px system-ui, -apple-system, sans-serif';
+    ctx.fillText('Press [R] to try again  |  [1] Level 1', GAME_WIDTH / 2, GAME_HEIGHT / 2 + 44);
     ctx.textAlign = 'left';
   }
 
