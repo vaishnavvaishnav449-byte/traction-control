@@ -100,14 +100,15 @@ function update(dt) {
   if (playerCar.tractionMode === 'HIGH') objective.usedHigh = true;
   if (playerCar.tractionMode === 'LOW') objective.usedLow = true;
 
-  // Driving performance score (earned while on-road)
+  // Driving performance score (earned while on-road; 1.5x bonus on straights in LOW traction)
+  const onTurn = Math.abs(track.getRoadCenterAt(playerCar.y) - GAME_WIDTH / 2) > 40;
   if (!playerCar.offRoad && playerCar.hitTimer <= 0) {
-    scoreState.score += (playerCar.speed / 100) * 12 * dt;
+    const modeMultiplier = !onTurn && playerCar.tractionMode === 'LOW' ? 1.5 : 1;
+    scoreState.score += (playerCar.speed / 100) * 12 * modeMultiplier * dt;
   }
 
   // Successful turn bonus
-  const turnActive = Math.abs(track.getRoadCenterAt(playerCar.y) - GAME_WIDTH / 2) > 40;
-  if (turnActive) {
+  if (onTurn) {
     if (!scoreState.inTurn) {
       scoreState.inTurn = true;
       scoreState.turnClean = true;
@@ -209,7 +210,7 @@ function renderHUD() {
     ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
-    const hint = tcOn ? turnWarning : `${turnWarning} — ENABLE TC!`;
+    const hint = tcOn ? turnWarning : `${turnWarning} — SWITCH TO HIGH TC!`;
     ctx.fillText(hint, GAME_WIDTH / 2, 39);
     ctx.textAlign = 'left';
   }

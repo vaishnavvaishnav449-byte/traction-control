@@ -18,16 +18,18 @@ export class Track {
   setLevel(levelNumber) {
     this.scrollDistance = 0;
     if (levelNumber === 2) {
-      // Level 2: Narrower road, tight turns, challenging S-chicane layout
+      // Level 2: Narrower road, rapid tight turns & straights requiring quick TC switches
       this.roadWidth = 370;
-      this.finishDistance = 4400;
-      this.segmentLength = 720;
+      this.finishDistance = 4800;
+      this.segmentLength = 460;
       this.pattern = [
         { type: 'STRAIGHT', curve: 0 },
         { type: 'TIGHT RIGHT', curve: 205 },
+        { type: 'STRAIGHT', curve: 0 },
         { type: 'TIGHT LEFT', curve: -205 },
-        { type: 'CHICANE RIGHT', curve: 170 },
-        { type: 'CHICANE LEFT', curve: -170 },
+        { type: 'STRAIGHT', curve: 0 },
+        { type: 'CHICANE RIGHT', curve: 185 },
+        { type: 'CHICANE LEFT', curve: -185 },
       ];
     } else {
       // Level 1: Wide training track, simple gentle turns
