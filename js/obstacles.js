@@ -4,8 +4,8 @@ export class ObstacleManager {
     this.gameHeight = gameHeight;
     this.track = track;
     this.obstacles = [];
-    this.spawnTimer = 1.2;
-    this.spawnInterval = 1.45;
+    this.spawnTimer = 1.4;
+    this.spawnInterval = 1.75;
   }
 
   spawnObstacle() {
@@ -26,7 +26,7 @@ export class ObstacleManager {
         height: 28,
         type: 'BLOCKER',
         pattern,
-        vx: (Math.random() < 0.5 ? 1 : -1) * 145,
+        vx: (Math.random() < 0.5 ? 1 : -1) * 115,
         phase: Math.random() * Math.PI * 2,
         speedOffset: 40,
       });
@@ -77,7 +77,7 @@ export class ObstacleManager {
           }
         } else {
           // WEAVE: sinusoidal sweep across the road
-          obs.phase += dt * 3.2;
+          obs.phase += dt * 2.4;
           const amplitude = (bounds.width / 2) - halfW;
           obs.x = bounds.center + Math.sin(obs.phase) * amplitude;
         }

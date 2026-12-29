@@ -20,27 +20,27 @@ export class PlayerCar {
     this.tractionPresets = {
       HIGH: {
         // Better turning ability, moderate straight-line speed
-        maxSpeedX: 410,
-        accelX: 2500,
+        maxSpeedX: 430,
+        accelX: 2600,
         frictionX: 11,
         tiltScale: 0.12,
-        minSpeed: 120,
-        maxSpeed: 560,
-        cruiseSpeed: 260,
-        accelForward: 380,
+        minSpeed: 130,
+        maxSpeed: 580,
+        cruiseSpeed: 280,
+        accelForward: 400,
         brakeDecel: 560,
       },
       LOW: {
         // Higher straight-line speed, less turning ability
-        maxSpeedX: 300,
-        accelX: 1050,
-        frictionX: 2.0,
-        tiltScale: 0.18,
-        minSpeed: 140,
-        maxSpeed: 760,
-        cruiseSpeed: 310,
-        accelForward: 520,
-        brakeDecel: 500,
+        maxSpeedX: 330,
+        accelX: 1300,
+        frictionX: 3.0,
+        tiltScale: 0.16,
+        minSpeed: 150,
+        maxSpeed: 740,
+        cruiseSpeed: 320,
+        accelForward: 500,
+        brakeDecel: 520,
       },
     };
 

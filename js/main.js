@@ -47,7 +47,7 @@ function loadLevel(levelNumber) {
   objective.usedLow = false;
   objective.finished = false;
   objective.failed = false;
-  objective.timeRemaining = LEVEL_CONFIG.number === 2 ? 25 : null;
+  objective.timeRemaining = LEVEL_CONFIG.number === 2 ? 30 : null;
   scoreState.score = 0;
   scoreState.inTurn = false;
   scoreState.turnClean = true;
