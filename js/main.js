@@ -48,21 +48,47 @@ function update(dt) {
 }
 
 function renderHUD() {
-  const isHigh = playerCar.tractionMode === 'HIGH';
+  const tcOn = playerCar.tractionMode === 'HIGH';
+  const modeLabel = tcOn ? 'HIGH TRACTION (GRIP)' : 'LOW TRACTION (TOP SPEED)';
+  const statusText = tcOn ? 'TC: ON' : 'TC: OFF';
+  const accentColor = tcOn ? '#4fd1c5' : '#f6ad55';
 
   ctx.save();
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+
+  // HUD background panel
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+  ctx.strokeStyle = accentColor;
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(16, 16, 230, 56, 8);
+  ctx.roundRect(16, 16, 290, 84, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  // Traction Control ON/OFF status pill
+  ctx.fillStyle = accentColor;
+  ctx.beginPath();
+  ctx.roundRect(28, 28, 76, 24, 6);
   ctx.fill();
 
-  ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
-  ctx.fillStyle = isHigh ? '#4fd1c5' : '#f6ad55';
-  ctx.fillText(`TRACTION: ${playerCar.tractionMode} [T / Space]`, 28, 39);
+  ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = '#0f172a';
+  ctx.fillText(statusText, 40, 45);
 
+  // Toggle hint
+  ctx.font = '12px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText('Press [T] or [Space] to toggle', 114, 44);
+
+  // Current driving mode
+  ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = accentColor;
+  ctx.fillText(`MODE: ${modeLabel}`, 28, 70);
+
+  // Current speed
   ctx.font = '13px system-ui, -apple-system, sans-serif';
   ctx.fillStyle = '#e2e8f0';
-  ctx.fillText(`SPEED: ${Math.round(playerCar.speed)} px/s`, 28, 60);
+  ctx.fillText(`SPEED: ${Math.round(playerCar.speed)} px/s`, 28, 90);
+
   ctx.restore();
 }
 
